@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeviceShare - デバイスシェアリングプラットフォーム</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">DeviceShare</span>
+    </div>
+    <nav class="main-nav" aria-label="メインメニュー">
+      <ul>
+        <li><a href="#device-catalog" class="nav-link" data-view="catalog">デバイス検索</a></li>
+        <li><a href="#dashboard" class="nav-link" data-view="dashboard">ダッシュボード</a></li>
+        <li><a href="#favorites" class="nav-link" data-view="favorites">お気に入り</a></li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button" id="notificationButton" aria-label="通知">
+        <span class="material-icon" aria-hidden="true">notifications</span>
+        <span class="badge" id="notificationBadge" hidden>0</span>
+      </button>
+      <button class="user-menu" id="userMenuButton" aria-haspopup="true" aria-expanded="false">
+        <img src="" alt="" id="userAvatar" class="avatar-small">
+        <span id="userMenuName"></span>
+        <span class="material-icon" aria-hidden="true">expand_more</span>
+      </button>
+      <div class="user-dropdown" id="userDropdown" role="menu" hidden>
+        <button role="menuitem" data-action="view-profile">プロフィール</button>
+        <button role="menuitem" data-action="logout">ログアウト</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="profile-section card" id="profileSection" aria-labelledby="profileTitle">
+      <header class="section-header">
+        <h2 id="profileTitle">ユーザープロフィール</h2>
+        <button class="secondary-button" id="editProfileButton">プロフィール編集</button>
+      </header>
+      <div class="profile-content">
+        <div class="profile-side">
+          <img src="" alt="" class="avatar-large" id="profileAvatar">
+          <button class="text-button" id="changeAvatarButton">画像を変更</button>
+        </div>
+        <div class="profile-details">
+          <h3 id="profileName"></h3>
+          <p id="profileBio"></p>
+          <div class="profile-meta">
+            <div class="meta-item">
+              <span class="meta-label">信頼度</span>
+              <span class="meta-value" id="profileTrustScore"></span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">貸出実績</span>
+              <span class="meta-value" id="profileLoanCount"></span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">平均評価</span>
+              <span class="meta-value" id="profileAverageRating"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="deviceCatalogSection" aria-labelledby="deviceCatalogTitle">
+      <header class="section-header">
+        <div>
+          <h2 id="deviceCatalogTitle">デバイス一覧</h2>
+          <p class="section-subtitle">カテゴリーやキーワードで検索し、貸出状況やレビューを確認できます。</p>
+        </div>
+        <div class="section-actions">
+          <button class="secondary-button" id="resetFiltersButton">フィルタをリセット</button>
+          <button class="primary-button" id="addDeviceButton">デバイスを追加</button>
+        </div>
+      </header>
+      <div class="filters">
+        <div class="filter-group">
+          <label for="deviceSearchInput">キーワード検索</label>
+          <input type="search" id="deviceSearchInput" placeholder="デバイス名、ブランド、特徴で検索">
+        </div>
+        <div class="filter-group">
+          <label for="categoryFilter">カテゴリー</label>
+          <select id="categoryFilter">
+            <option value="all">すべて</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="statusFilter">ステータス</label>
+          <select id="statusFilter">
+            <option value="all">すべて</option>
+            <option value="available">貸出可能</option>
+            <option value="unavailable">貸出中</option>
+            <option value="maintenance">メンテナンス中</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="priceRange">最大料金 (¥)</label>
+          <input type="range" id="priceRange" min="0" max="10000" step="500">
+          <output id="priceRangeValue"></output>
+        </div>
+        <div class="filter-group">
+          <label for="reviewFilter">レビュー評価</label>
+          <select id="reviewFilter">
+            <option value="all">すべて</option>
+            <option value="4">4以上</option>
+            <option value="4.5">4.5以上</option>
+            <option value="5">5のみ</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="sortOrder">並び替え</label>
+          <select id="sortOrder">
+            <option value="newest">新着順</option>
+            <option value="rating-desc">評価が高い順</option>
+            <option value="price-asc">料金の安い順</option>
+            <option value="price-desc">料金の高い順</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="deviceTableWrapper" class="table-wrapper" role="region" aria-live="polite"></div>
+    </section>
+
+    <section class="card hidden" id="deviceDetailSection" aria-labelledby="deviceDetailTitle">
+      <button class="text-button back-button" id="backToCatalogButton">
+        <span class="material-icon" aria-hidden="true">arrow_back</span>
+        一覧に戻る
+      </button>
+      <header class="section-header">
+        <div>
+          <h2 id="deviceDetailTitle"></h2>
+          <p id="deviceDetailSubtitle" class="section-subtitle"></p>
+        </div>
+        <div class="section-actions">
+          <button class="secondary-button" id="editDeviceButton">編集</button>
+          <button class="danger-button" id="deleteDeviceButton">削除</button>
+        </div>
+      </header>
+
+      <div class="device-detail-content">
+        <div class="detail-primary">
+          <div class="device-gallery" id="deviceGallery"></div>
+          <dl class="device-spec">
+            <div>
+              <dt>カテゴリー</dt>
+              <dd id="detailCategory"></dd>
+            </div>
+            <div>
+              <dt>レンタル料金</dt>
+              <dd id="detailPrice"></dd>
+            </div>
+            <div>
+              <dt>ステータス</dt>
+              <dd id="detailStatus"></dd>
+            </div>
+            <div>
+              <dt>おすすめポイント</dt>
+              <dd id="detailHighlights"></dd>
+            </div>
+            <div>
+              <dt>購入リンク</dt>
+              <dd id="detailPurchaseLinks"></dd>
+            </div>
+          </dl>
+          <div class="favorite-action">
+            <button class="secondary-button" id="toggleFavoriteButton">
+              <span class="material-icon" aria-hidden="true">favorite_border</span>
+              お気に入りに追加
+            </button>
+          </div>
+        </div>
+        <aside class="detail-sidebar">
+          <section class="card inset-card">
+            <h3>レンタル予約</h3>
+            <form id="rentalForm">
+              <div class="form-control">
+                <label for="rentalStart">開始日</label>
+                <input type="date" id="rentalStart" required>
+              </div>
+              <div class="form-control">
+                <label for="rentalEnd">終了日</label>
+                <input type="date" id="rentalEnd" required>
+              </div>
+              <div class="form-control">
+                <label for="pickupMethod">受け取り方法</label>
+                <select id="pickupMethod">
+                  <option value="対面">対面</option>
+                  <option value="配送">配送</option>
+                </select>
+              </div>
+              <div class="form-control">
+                <label for="rentalMemo">備考</label>
+                <textarea id="rentalMemo" rows="2" placeholder="ご希望や注意事項を入力"></textarea>
+              </div>
+              <button class="primary-button" type="submit">レンタルを申し込む</button>
+            </form>
+            <div class="rental-total" id="rentalTotal"></div>
+          </section>
+
+          <section class="card inset-card">
+            <h3>レンタル履歴</h3>
+            <div id="rentalHistory"></div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="reviews-section">
+        <header class="section-header">
+          <div>
+            <h3>レビュー</h3>
+            <p class="section-subtitle" id="reviewSummary"></p>
+          </div>
+          <div class="section-actions">
+            <div class="filter-group">
+              <label for="reviewFilterSelect">評価フィルタ</label>
+              <select id="reviewFilterSelect">
+                <option value="all">すべて</option>
+                <option value="5">★5のみ</option>
+                <option value="4">★4以上</option>
+                <option value="3">★3以上</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="reviewSortSelect">並び替え</label>
+              <select id="reviewSortSelect">
+                <option value="newest">新しい順</option>
+                <option value="oldest">古い順</option>
+                <option value="highest">評価が高い順</option>
+                <option value="lowest">評価が低い順</option>
+              </select>
+            </div>
+            <button class="primary-button" id="openReviewModalButton">レビューを書く</button>
+          </div>
+        </header>
+
+        <div class="review-stats" id="reviewStats"></div>
+        <div class="review-list" id="reviewList" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section class="card hidden" id="dashboardSection" aria-labelledby="dashboardTitle">
+      <header class="section-header">
+        <h2 id="dashboardTitle">ダッシュボード</h2>
+        <p class="section-subtitle">予約状況、通知、人気デバイスをまとめて確認できます。</p>
+      </header>
+      <div class="dashboard-grid">
+        <section class="card inset-card">
+          <h3>レンタル状況</h3>
+          <div id="dashboardRentals"></div>
+        </section>
+        <section class="card inset-card">
+          <h3>通知</h3>
+          <div id="dashboardNotifications"></div>
+        </section>
+        <section class="card inset-card">
+          <h3>人気デバイス</h3>
+          <div id="popularDevices"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card hidden" id="favoritesSection" aria-labelledby="favoritesTitle">
+      <header class="section-header">
+        <h2 id="favoritesTitle">お気に入り</h2>
+        <p class="section-subtitle">保存したデバイスを一覧で閲覧できます。</p>
+      </header>
+      <div id="favoriteDevices"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-links">
+      <a href="#" aria-label="サービス概要">サービス概要</a>
+      <a href="#" aria-label="利用規約">利用規約</a>
+      <a href="#" aria-label="プライバシーポリシー">プライバシーポリシー</a>
+    </div>
+    <div class="footer-social">
+      <a href="#" aria-label="Xでフォロー">X</a>
+      <a href="#" aria-label="YouTube">YouTube</a>
+      <a href="#" aria-label="Instagram">Instagram</a>
+    </div>
+    <p class="footer-copy">&copy; <span id="currentYear"></span> DeviceShare. All rights reserved.</p>
+  </footer>
+
+  <dialog class="modal" id="deviceModal" aria-labelledby="deviceModalTitle">
+    <form method="dialog" class="modal-content" id="deviceForm">
+      <header class="modal-header">
+        <h3 id="deviceModalTitle">デバイスを追加</h3>
+        <button type="button" class="icon-button" data-close-modal aria-label="閉じる">
+          <span class="material-icon" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-control">
+            <label for="deviceNameInput">デバイス名 *</label>
+            <input type="text" id="deviceNameInput" name="name" required maxlength="80">
+            <p class="field-hint">例: Sony WH-1000XM5 ノイズキャンセリングヘッドホン</p>
+          </div>
+          <div class="form-control">
+            <label for="deviceBrandInput">ブランド *</label>
+            <input type="text" id="deviceBrandInput" name="brand" required maxlength="40">
+          </div>
+          <div class="form-control">
+            <label for="deviceCategoryInput">カテゴリー *</label>
+            <select id="deviceCategoryInput" name="category" required></select>
+          </div>
+          <div class="form-control">
+            <label for="devicePriceInput">1日レンタル料金 (¥) *</label>
+            <input type="number" id="devicePriceInput" name="price" required min="0" step="100">
+          </div>
+          <div class="form-control">
+            <label for="deviceStatusInput">ステータス *</label>
+            <select id="deviceStatusInput" name="status" required>
+              <option value="available">貸出可能</option>
+              <option value="unavailable">貸出中</option>
+              <option value="maintenance">メンテナンス中</option>
+            </select>
+          </div>
+          <div class="form-control">
+            <label for="deviceImageInput">画像URL</label>
+            <input type="url" id="deviceImageInput" name="image" placeholder="https://example.com/device.jpg">
+          </div>
+          <div class="form-control full-width">
+            <label for="deviceHighlightsInput">おすすめポイント *</label>
+            <textarea id="deviceHighlightsInput" name="highlights" required rows="3" maxlength="200"></textarea>
+          </div>
+          <div class="form-control">
+            <label for="purchaseLinkRakutenInput">楽天リンク</label>
+            <input type="url" id="purchaseLinkRakutenInput" name="purchase_rakuten" placeholder="https://a.r10.to/...">
+          </div>
+          <div class="form-control">
+            <label for="purchaseLinkAmazonInput">Amazonリンク</label>
+            <input type="url" id="purchaseLinkAmazonInput" name="purchase_amazon" placeholder="https://amzn.to/...">
+          </div>
+        </div>
+        <div class="form-feedback" id="deviceFormFeedback" role="alert"></div>
+      </div>
+      <footer class="modal-footer">
+        <button type="reset" class="secondary-button" data-close-modal>キャンセル</button>
+        <button type="submit" class="primary-button">保存</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="reviewModal" aria-labelledby="reviewModalTitle">
+    <form method="dialog" class="modal-content" id="reviewForm">
+      <header class="modal-header">
+        <h3 id="reviewModalTitle">レビューを書く</h3>
+        <button type="button" class="icon-button" data-close-modal aria-label="閉じる">
+          <span class="material-icon" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-control star-input-control">
+            <span>評価 *</span>
+            <div class="star-input" id="reviewStars" role="radiogroup" aria-label="レビュー評価"></div>
+            <input type="hidden" id="reviewRatingInput" name="rating" required>
+          </div>
+          <div class="form-control">
+            <label for="reviewTitleInput">タイトル *</label>
+            <input type="text" id="reviewTitleInput" name="title" required maxlength="30">
+          </div>
+          <div class="form-control">
+            <label for="reviewAuthorInput">投稿者名</label>
+            <input type="text" id="reviewAuthorInput" name="author" maxlength="40" placeholder="匿名ユーザー">
+          </div>
+          <div class="form-control">
+            <label for="reviewDateInput">体験日 *</label>
+            <input type="date" id="reviewDateInput" name="experienceDate" required>
+          </div>
+          <div class="form-control full-width">
+            <label for="reviewBodyInput">本文 *</label>
+            <textarea id="reviewBodyInput" name="body" required rows="4" maxlength="500"></textarea>
+          </div>
+        </div>
+        <div class="form-feedback" id="reviewFormFeedback" role="alert"></div>
+      </div>
+      <footer class="modal-footer">
+        <button type="reset" class="secondary-button" data-close-modal>キャンセル</button>
+        <button type="submit" class="primary-button">投稿する</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="confirmModal" aria-labelledby="confirmModalTitle">
+    <form method="dialog" class="modal-content confirm-modal" id="confirmForm">
+      <header class="modal-header">
+        <h3 id="confirmModalTitle">確認</h3>
+      </header>
+      <div class="modal-body">
+        <p id="confirmMessage">この操作を実行してもよろしいですか？</p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="secondary-button" data-close-modal>キャンセル</button>
+        <button type="submit" class="danger-button">実行</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
